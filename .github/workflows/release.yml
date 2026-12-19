@@ -1,0 +1,26 @@
+name: Build Windows release
+on:
+  push:
+    tags:
+      - 'v*'
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Publish app
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          $assemblyVersion = "$version.0"
+          dotnet publish src/PulseBrowe/PulseBrowe.csproj -c Release -r win-x64 --self-contained true "-p:Version=$version" "-p:AssemblyVersion=$assemblyVersion" "-p:FileVersion=$assemblyVersion" -o publish
+          Compress-Archive -Path publish/* -DestinationPath PulseBroweWindows.zip
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: PulseBroweWindows.zip
+
